@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/exercise_catalog.dart';
-import 'package:my_app/exercise_library.dart';
+import 'package:my_app/logic/exercise_catalog.dart';
+import 'package:my_app/logic/exercise_library.dart';
 
 void main() {
   test('every catalog exercise has pictures in the exercise library', () {

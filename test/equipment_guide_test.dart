@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/api_client.dart';
-import 'package:my_app/equipment_guide.dart';
-import 'package:my_app/exercise_catalog.dart';
+import 'package:my_app/logic/equipment_guide.dart';
+import 'package:my_app/logic/exercise_catalog.dart';
+import 'package:my_app/services/api_client.dart';
 
 void main() {
   test('every exercise in the equipment guide exists in the exercise catalog', () {

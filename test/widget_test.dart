@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/api_client.dart';
-import 'package:my_app/login_screen.dart';
+import 'package:my_app/screens/login_screen.dart';
+import 'package:my_app/services/api_client.dart';
 
 /// Fake login so widget tests do not need a running server.
 Future<void> fakeLoginOk(String email, String password, {required bool createAccount}) async {}

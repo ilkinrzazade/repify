@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'api_client.dart';
-import 'app_theme.dart';
-import 'coach_chat.dart';
-import 'health_service.dart';
-import 'home_screen.dart';
-import 'login_screen.dart';
-import 'splash_screen.dart';
-import 'workout_store.dart';
+import 'package:my_app/data/coach_chat.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/screens/home_screen.dart';
+import 'package:my_app/screens/login_screen.dart';
+import 'package:my_app/screens/splash_screen.dart';
+import 'package:my_app/services/api_client.dart';
+import 'package:my_app/services/health_service.dart';
+import 'package:my_app/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

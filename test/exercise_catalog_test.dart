@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/exercise_catalog.dart';
-import 'package:my_app/workout_store.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/logic/exercise_catalog.dart';
 
 void main() {
   group('Exercise catalog', () {

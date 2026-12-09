@@ -5,13 +5,15 @@ Development settings: DEBUG is on and every host is allowed so that the
 Android emulator (10.0.2.2) and a phone on the same Wi-Fi can connect.
 Do not use these settings in production.
 """
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-repify-dev-key-change-me"
-DEBUG = True
-ALLOWED_HOSTS = ["*"]
+# For a real server set these as environment variables.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-repify-dev-key-change-me")
+DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

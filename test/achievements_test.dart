@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/achievements.dart';
-import 'package:my_app/workout_store.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/logic/achievements.dart';
 
 // Wednesday, 25 Nov 2026.
 final now = DateTime(2026, 11, 25, 18);

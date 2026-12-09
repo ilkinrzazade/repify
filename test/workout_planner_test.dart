@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/coach.dart';
-import 'package:my_app/smart_workout_screen.dart';
-import 'package:my_app/workout_planner.dart';
-import 'package:my_app/workout_store.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/logic/coach.dart';
+import 'package:my_app/logic/workout_planner.dart';
+import 'package:my_app/screens/smart_workout_screen.dart';
 
 WorkoutFocus focusNamed(String name) => workoutFocuses.firstWhere((f) => f.name == name);
 

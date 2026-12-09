@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/nutrition.dart';
-import 'package:my_app/nutrition_screen.dart';
+import 'package:my_app/data/nutrition.dart';
+import 'package:my_app/screens/nutrition_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

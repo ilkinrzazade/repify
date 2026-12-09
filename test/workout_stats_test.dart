@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/workout_stats.dart';
-import 'package:my_app/workout_store.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/logic/workout_stats.dart';
 
 Workout workoutWith(
   List<Exercise> exercises, {

@@ -1,6 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
+from django.db import transaction
 from django.utils import timezone
 
 from .models import BodyMeasurement, ExerciseEntry, Meal, NutritionProfile, Workout
@@ -32,16 +33,34 @@ class WorkoutSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("A workout needs at least one exercise.")
         return value
 
+    # Workout and exercises are saved together: all or nothing.
+    @transaction.atomic
     def create(self, validated_data):
         exercises = validated_data.pop("exercises")
         workout = Workout.objects.create(**validated_data)
+        self._save_exercises(workout, exercises)
+        return workout
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        exercises = validated_data.pop("exercises", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save()
+        if exercises is not None:
+            # Simplest correct way: replace the old list with the new one.
+            instance.exercises.all().delete()
+            self._save_exercises(instance, exercises)
+        return instance
+
+    @staticmethod
+    def _save_exercises(workout, exercises):
         ExerciseEntry.objects.bulk_create(
             [
                 ExerciseEntry(workout=workout, order=index, **exercise)
                 for index, exercise in enumerate(exercises)
             ]
         )
-        return workout
 
 
 class RegisterSerializer(serializers.Serializer):

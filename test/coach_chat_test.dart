@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/api_client.dart';
-import 'package:my_app/coach_chat.dart';
-import 'package:my_app/coach_chat_screen.dart';
+import 'package:my_app/data/coach_chat.dart';
+import 'package:my_app/screens/coach_chat_screen.dart';
+import 'package:my_app/services/api_client.dart';
 
 void main() {
   group('Coach conversation', () {

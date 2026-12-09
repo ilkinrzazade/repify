@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/coach.dart';
-import 'package:my_app/workout_store.dart';
+import 'package:my_app/data/workout_store.dart';
+import 'package:my_app/logic/coach.dart';
 
 Exercise ex(String name, String reps, String weight) =>
     Exercise(name: name, sets: '4', reps: reps, weight: weight);

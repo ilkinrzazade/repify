@@ -106,6 +106,35 @@ class WorkoutApiTests(APITestCase):
         response = self.client.post("/api/workouts/", data, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_update_workout(self):
+        workout_id = self.client.post("/api/workouts/", SAMPLE_WORKOUT, format="json").data["id"]
+        changed = dict(
+            SAMPLE_WORKOUT,
+            name="Heavy Chest Day",
+            exercises=[{"name": "Bench Press", "sets": 5, "reps": 5, "weight": 90}],
+        )
+        response = self.client.put(f"/api/workouts/{workout_id}/", changed, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["name"], "Heavy Chest Day")
+        self.assertEqual(len(response.data["exercises"]), 1)
+        self.assertEqual(response.data["exercises"][0]["weight"], 90)
+        self.assertEqual(Workout.objects.get().exercises.count(), 1)
+
+    def test_update_needs_an_exercise(self):
+        workout_id = self.client.post("/api/workouts/", SAMPLE_WORKOUT, format="json").data["id"]
+        response = self.client.put(
+            f"/api/workouts/{workout_id}/", dict(SAMPLE_WORKOUT, exercises=[]), format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Workout.objects.get().exercises.count(), 2)
+
+    def test_cannot_update_other_users_workout(self):
+        theirs = Workout.objects.create(user=self.other, name="Not mine", date="2026-11-20T18:00:00Z")
+        response = self.client.put(f"/api/workouts/{theirs.id}/", SAMPLE_WORKOUT, format="json")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        theirs.refresh_from_db()
+        self.assertEqual(theirs.name, "Not mine")
+
     def test_user_sees_only_own_workouts(self):
         Workout.objects.create(user=self.other, name="Not mine", date="2026-11-20T18:00:00Z")
         self.client.post("/api/workouts/", SAMPLE_WORKOUT, format="json")

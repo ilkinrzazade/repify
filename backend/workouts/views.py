@@ -64,6 +64,7 @@ class WorkoutViewSet(
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
@@ -71,6 +72,7 @@ class WorkoutViewSet(
     GET    /api/workouts/       list my workouts (newest first)
     POST   /api/workouts/       create a workout with its exercises
     GET    /api/workouts/<id>/  one workout
+    PUT    /api/workouts/<id>/  change a workout (its exercise list is replaced)
     DELETE /api/workouts/<id>/  delete a workout
     Each user only ever sees their own workouts.
     """

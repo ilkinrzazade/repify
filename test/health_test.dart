@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_app/health_service.dart';
+import 'package:my_app/services/health_service.dart';
 
 void main() {
   final morning = DateTime(2026, 11, 25, 9);
