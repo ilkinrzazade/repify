@@ -174,6 +174,88 @@ def recognize_equipment(image_bytes, mime_type="image/jpeg"):
     return parse_ai_answer(_generate(body))
 
 
+# ---------- Food photo (calories) ----------
+
+FOOD_PROMPT = """You are a nutrition assistant. Look at the photo and estimate the food on the plate.
+Answer ONLY with JSON in exactly this format:
+{"name": "short name of the meal", "items": [{"name": "food", "grams": 150, "kcal": 250, "protein": 20, "carbs": 10, "fat": 12}], "confidence": 0.7, "note": "one short sentence"}
+Rules:
+- Estimate realistic portion sizes from what is visible. Numbers are for the whole portion.
+- protein, carbs and fat are in grams. confidence is a number from 0 to 1.
+- If there is no food in the photo, answer with an empty "items" list."""
+
+MAX_FOOD_ITEMS = 12
+
+
+def _number(value, high):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return min(high, max(0.0, number))
+
+
+def _load_json(text):
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        text = text[text.find("{"):]
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise AiError("The AI answer was not valid JSON.") from exc
+    if not isinstance(data, dict):
+        raise AiError("Unexpected AI answer.")
+    return data
+
+
+def parse_food_answer(text):
+    """Cleans the AI's food estimate and adds up the totals."""
+    data = _load_json(text)
+    items = []
+    raw_items = data.get("items") if isinstance(data.get("items"), list) else []
+    for item in raw_items[:MAX_FOOD_ITEMS]:
+        if not isinstance(item, dict) or not str(item.get("name") or "").strip():
+            continue
+        items.append({
+            "name": str(item["name"]).strip()[:60],
+            "grams": round(_number(item.get("grams"), 2000)),
+            "kcal": round(_number(item.get("kcal"), 3000)),
+            "protein": round(_number(item.get("protein"), 300), 1),
+            "carbs": round(_number(item.get("carbs"), 300), 1),
+            "fat": round(_number(item.get("fat"), 300), 1),
+        })
+    if not items:
+        raise AiError("No food found in the photo. Try another picture.")
+    name = str(data.get("name") or "").strip()[:100] or ", ".join(i["name"] for i in items)[:100]
+    return {
+        "name": name,
+        "items": items,
+        "kcal": sum(i["kcal"] for i in items),
+        "protein": round(sum(i["protein"] for i in items), 1),
+        "carbs": round(sum(i["carbs"] for i in items), 1),
+        "fat": round(sum(i["fat"] for i in items), 1),
+        "confidence": round(_number(data.get("confidence"), 1), 2),
+        "note": str(data.get("note") or "").strip()[:200],
+    }
+
+
+def recognize_food(image_bytes, mime_type="image/jpeg"):
+    body = {
+        "contents": [{
+            "parts": [
+                {"inline_data": {
+                    "mime_type": mime_type,
+                    "data": base64.b64encode(image_bytes).decode("ascii"),
+                }},
+                {"text": FOOD_PROMPT},
+            ]
+        }],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+    }
+    return parse_food_answer(_generate(body))
+
+
 # ---------- AI Coach (chat) ----------
 
 COACH_RULES = """You are Repify Coach, a friendly personal trainer inside the Repify gym tracker app.
@@ -186,6 +268,7 @@ Rules:
 - A muscle group needs about 48 hours to recover. Suggest groups that were not trained recently.
 - Calories: estimate with MET values (strength training about 5 MET, circuit/HIIT about 8 MET).
   Use the body weight from the data. If it is missing, assume 75 kg and say it is an estimate.
+- Nutrition: use the profile and what the user ate today. Give estimates, never extreme diets.
 - You are not a doctor. For pain, injuries or medical questions, recommend a professional.
 - Only talk about training, recovery, nutrition basics and the app. Politely decline other topics.
 

@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -79,3 +79,49 @@ class BodyMeasurement(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.date}"
+
+
+class NutritionProfile(models.Model):
+    """What we need to estimate daily calories: height, age, sex, activity, goal."""
+
+    SEX_CHOICES = [("male", "Male"), ("female", "Female")]
+    ACTIVITY_CHOICES = [("low", "Low"), ("medium", "Medium"), ("high", "High")]
+    GOAL_CHOICES = [("lose", "Lose fat"), ("maintain", "Maintain"), ("gain", "Build muscle")]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="nutrition_profile",
+    )
+    height_cm = models.FloatField(validators=[MinValueValidator(100), MaxValueValidator(250)])
+    birth_year = models.PositiveIntegerField()
+    sex = models.CharField(max_length=10, choices=SEX_CHOICES)
+    activity = models.CharField(max_length=10, choices=ACTIVITY_CHOICES, default="medium")
+    goal = models.CharField(max_length=10, choices=GOAL_CHOICES, default="maintain")
+
+    def __str__(self):
+        return f"{self.user} ({self.goal})"
+
+
+class Meal(models.Model):
+    """One meal or snack with its calories and macros."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="meals",
+    )
+    eaten_at = models.DateTimeField()
+    name = models.CharField(max_length=100)
+    kcal = models.PositiveIntegerField()
+    protein_g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    carbs_g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    fat_g = models.FloatField(default=0, validators=[MinValueValidator(0)])
+    from_ai = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-eaten_at", "-id"]
+
+    def __str__(self):
+        return f"{self.name} ({self.kcal} kcal) - {self.user}"

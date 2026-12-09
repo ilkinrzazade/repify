@@ -6,6 +6,7 @@ from . import views
 router = DefaultRouter()
 router.register("workouts", views.WorkoutViewSet, basename="workout")
 router.register("measurements", views.BodyMeasurementViewSet, basename="measurement")
+router.register("meals", views.MealViewSet, basename="meal")
 
 urlpatterns = [
     path("health/", views.health, name="health"),
@@ -15,5 +16,7 @@ urlpatterns = [
     path("stats/", views.stats, name="stats"),
     path("equipment/recognize/", views.EquipmentRecognizeView.as_view(), name="equipment-recognize"),
     path("coach/chat/", views.CoachChatView.as_view(), name="coach-chat"),
+    path("profile/", views.NutritionProfileView.as_view(), name="nutrition-profile"),
+    path("nutrition/recognize/", views.FoodRecognizeView.as_view(), name="food-recognize"),
     path("", include(router.urls)),
 ]

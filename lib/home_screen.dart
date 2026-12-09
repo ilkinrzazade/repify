@@ -11,6 +11,8 @@ import 'health_screen.dart';
 import 'history_screen.dart';
 import 'home_dashboard.dart';
 import 'login_screen.dart';
+import 'nutrition.dart';
+import 'nutrition_screen.dart';
 import 'profile_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
@@ -70,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
               await ApiClient.instance.logout();
               await WorkoutStore.instance.clear();
               BodyStore.instance.clear();
+              NutritionStore.instance.clear();
               if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
@@ -173,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 16),
             item(Icons.person_outline, 'Profile', () => open(const ProfileScreen())),
             item(Icons.straighten, 'Body progress', () => open(const BodyProgressScreen())),
+            item(Icons.restaurant, 'Nutrition', () => open(const NutritionScreen())),
             item(Icons.photo_camera_outlined, 'Equipment scanner', () => open(const EquipmentScreen())),
             item(Icons.favorite_border, 'Health Connect', () => open(const HealthScreen())),
             item(Icons.settings_outlined, 'Settings', () => open(const SettingsScreen())),

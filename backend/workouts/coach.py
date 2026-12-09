@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import BodyMeasurement, Workout
+from .models import BodyMeasurement, Meal, NutritionProfile, Workout
 
 RECENT_WORKOUTS = 6
 MAX_RECORDS = 10
@@ -81,6 +81,27 @@ def _body_lines(user):
     return ["Body measurements (latest): " + ", ".join(parts) + "."]
 
 
+def _nutrition_lines(user, today):
+    lines = []
+    profile = NutritionProfile.objects.filter(user=user).first()
+    if profile:
+        lines.append(
+            f"Profile: {profile.sex}, about {today.year - profile.birth_year} years old, "
+            f"{_kg(profile.height_cm)} cm, activity {profile.activity}, "
+            f"goal: {profile.get_goal_display().lower()}."
+        )
+    meals = list(Meal.objects.filter(user=user, eaten_at__date=today))
+    if meals:
+        names = ", ".join(m.name for m in meals[:6])
+        lines.append(
+            f"Eaten today: {len(meals)} meals, {sum(m.kcal for m in meals)} kcal, "
+            f"protein {round(sum(m.protein_g for m in meals))} g, "
+            f"carbs {round(sum(m.carbs_g for m in meals))} g, "
+            f"fat {round(sum(m.fat_g for m in meals))} g ({names})."
+        )
+    return lines
+
+
 def build_coach_context(user, health=None, now=None):
     """Plain-text summary of the user's training for the AI."""
     now = now or timezone.now()
@@ -130,6 +151,7 @@ def build_coach_context(user, health=None, now=None):
             lines.append(f"- {name}: {_kg(first)} -> {_kg(latest)} kg, record {_kg(best)} kg")
 
     lines.extend(_body_lines(user))
+    lines.extend(_nutrition_lines(user, today))
 
     if isinstance(health, dict):
         line = _health_line(health)

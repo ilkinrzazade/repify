@@ -124,6 +124,7 @@ class BodyStore extends ChangeNotifier {
   List<ProgressPhoto> _photos = []; // oldest first
   bool isLoading = false;
   String? error;
+  bool _loaded = false;
 
   List<BodyMeasurement> get measurements => List.unmodifiable(_measurements);
   List<ProgressPhoto> get photos => List.unmodifiable(_photos);
@@ -138,8 +139,15 @@ class BodyStore extends ChangeNotifier {
     _photos.sort((a, b) => a.date.compareTo(b.date));
   }
 
+  // Loads once, for screens that only need the latest values.
+  Future<void> ensureLoaded() async {
+    if (_loaded) return;
+    await load();
+  }
+
   // Local copy first, then the server.
   Future<void> load() async {
+    _loaded = true;
     await _loadCache();
     await refresh();
   }
@@ -257,6 +265,7 @@ class BodyStore extends ChangeNotifier {
     _measurements = [];
     _photos = [];
     error = null;
+    _loaded = false;
     notifyListeners();
   }
 }

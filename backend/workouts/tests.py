@@ -7,9 +7,9 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .ai import AiError, AiNotConfigured, chat_contents, parse_ai_answer
+from .ai import AiError, AiNotConfigured, chat_contents, parse_ai_answer, parse_food_answer
 from .coach import build_coach_context
-from .models import BodyMeasurement, Workout
+from .models import BodyMeasurement, Meal, NutritionProfile, Workout
 
 User = get_user_model()
 
@@ -316,3 +316,102 @@ class BodyMeasurementTests(APITestCase):
         context = build_coach_context(self.user)
         self.assertIn("arm 40 cm (+1.5 cm since 01 Oct 2026)", context)
         self.assertIn("weight 80 kg", context)
+
+
+PROFILE = {"heightCm": 180, "birthYear": 1999, "sex": "male", "activity": "medium", "goal": "gain"}
+MEAL = {"name": "Chicken and rice", "eatenAt": "2026-12-09T13:00:00Z", "kcal": 650,
+        "protein": 48, "carbs": 70, "fat": 16}
+
+
+class NutritionTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("ilkin@example.com", "ilkin@example.com", "secret123")
+        self.other = User.objects.create_user("other@example.com", "other@example.com", "secret123")
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_profile_is_created_and_updated(self):
+        self.assertEqual(self.client.get("/api/profile/").status_code, status.HTTP_404_NOT_FOUND)
+        response = self.client.put("/api/profile/", PROFILE, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response = self.client.put("/api/profile/", dict(PROFILE, goal="lose"), format="json")
+        self.assertEqual(response.data["goal"], "lose")
+        self.assertEqual(NutritionProfile.objects.count(), 1)
+        self.assertEqual(self.client.get("/api/profile/").data["heightCm"], 180)
+
+    def test_profile_validation(self):
+        response = self.client.put("/api/profile/", dict(PROFILE, heightCm=20), format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        response = self.client.put("/api/profile/", dict(PROFILE, birthYear=2025), format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_add_and_list_meals(self):
+        response = self.client.post("/api/meals/", MEAL, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["kcal"], 650)
+        self.assertFalse(response.data["fromAi"])
+        Meal.objects.create(user=self.other, eaten_at="2026-12-09T09:00:00Z", name="Theirs", kcal=100)
+        response = self.client.get("/api/meals/")
+        self.assertEqual([m["name"] for m in response.data], ["Chicken and rice"])
+
+    def test_since_filter(self):
+        self.client.post("/api/meals/", MEAL, format="json")
+        self.client.post("/api/meals/", dict(MEAL, eatenAt="2026-11-01T13:00:00Z"), format="json")
+        response = self.client.get("/api/meals/?since=2026-12-01")
+        self.assertEqual(len(response.data), 1)
+
+    def test_meal_validation(self):
+        response = self.client.post("/api/meals/", dict(MEAL, kcal=-5), format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_cannot_delete_other_users_meal(self):
+        theirs = Meal.objects.create(user=self.other, eaten_at="2026-12-09T09:00:00Z", name="X", kcal=1)
+        response = self.client.delete(f"/api/meals/{theirs.id}/")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    @patch("workouts.views.recognize_food")
+    def test_food_photo_returns_estimate(self, fake_ai):
+        fake_ai.return_value = {"name": "Pasta", "items": [], "kcal": 700, "protein": 25,
+                                "carbs": 90, "fat": 20, "confidence": 0.8, "note": ""}
+        photo = SimpleUploadedFile("food.jpg", b"fake-image-bytes", content_type="image/jpeg")
+        response = self.client.post("/api/nutrition/recognize/", {"image": photo}, format="multipart")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["kcal"], 700)
+        self.assertEqual(Meal.objects.count(), 0)  # nothing is saved before the user checks it
+
+    def test_food_photo_needs_an_image(self):
+        response = self.client.post("/api/nutrition/recognize/", {}, format="multipart")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_coach_sees_todays_meals(self):
+        self.client.put("/api/profile/", PROFILE, format="json")
+        self.client.post("/api/meals/", dict(MEAL, eatenAt="2026-12-09T13:00:00Z"), format="json")
+        from datetime import datetime, timezone as dt_timezone
+        context = build_coach_context(self.user, now=datetime(2026, 12, 9, 18, tzinfo=dt_timezone.utc))
+        self.assertIn("goal: build muscle", context)
+        self.assertIn("Eaten today: 1 meals, 650 kcal, protein 48 g", context)
+
+
+class FoodParsingTests(SimpleTestCase):
+    def test_totals_are_added_up(self):
+        result = parse_food_answer(
+            '{"name": "Chicken and rice", "confidence": 0.8, "items": ['
+            '{"name": "Chicken", "grams": 150, "kcal": 250, "protein": 45, "carbs": 0, "fat": 6},'
+            '{"name": "Rice", "grams": 200, "kcal": 260, "protein": 5, "carbs": 56, "fat": 1}]}'
+        )
+        self.assertEqual(result["kcal"], 510)
+        self.assertEqual(result["protein"], 50)
+        self.assertEqual(len(result["items"]), 2)
+
+    def test_bad_numbers_are_cleaned(self):
+        result = parse_food_answer(
+            '{"items": [{"name": "Pizza", "kcal": "-100", "protein": "abc", "carbs": 99999}]}'
+        )
+        self.assertEqual(result["kcal"], 0)
+        self.assertEqual(result["protein"], 0)
+        self.assertEqual(result["carbs"], 300)
+        self.assertEqual(result["name"], "Pizza")
+
+    def test_no_food_raises_error(self):
+        with self.assertRaises(AiError):
+            parse_food_answer('{"name": "", "items": []}')

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'coach.dart';
 import 'health_cards.dart';
+import 'nutrition_screen.dart';
 import 'workout_card.dart';
 import 'workout_store.dart';
 
@@ -152,6 +153,10 @@ class HomeDashboard extends StatelessWidget {
 
             // Steps, calories and heart rate from Health Connect.
             const HealthPanel(),
+            const SizedBox(height: 16),
+
+            // Calories and macros eaten today.
+            const NutritionHomeCard(),
             const SizedBox(height: 16),
 
             // AI scanner.

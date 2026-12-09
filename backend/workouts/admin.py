@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BodyMeasurement, ExerciseEntry, Workout
+from .models import BodyMeasurement, ExerciseEntry, Meal, NutritionProfile, Workout
 
 
 class ExerciseEntryInline(admin.TabularInline):
@@ -41,3 +41,16 @@ class BodyMeasurementAdmin(admin.ModelAdmin):
     list_display = ["user", "date", "weight_kg", "arm_cm", "chest_cm", "waist_cm"]
     list_filter = ["user"]
     date_hierarchy = "date"
+
+
+@admin.register(Meal)
+class MealAdmin(admin.ModelAdmin):
+    list_display = ["name", "user", "eaten_at", "kcal", "protein_g", "carbs_g", "fat_g", "from_ai"]
+    list_filter = ["user", "from_ai"]
+    search_fields = ["name"]
+    date_hierarchy = "eaten_at"
+
+
+@admin.register(NutritionProfile)
+class NutritionProfileAdmin(admin.ModelAdmin):
+    list_display = ["user", "sex", "birth_year", "height_cm", "activity", "goal"]

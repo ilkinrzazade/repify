@@ -1,7 +1,9 @@
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
-from .models import BodyMeasurement, ExerciseEntry, Workout
+from django.utils import timezone
+
+from .models import BodyMeasurement, ExerciseEntry, Meal, NutritionProfile, Workout
 
 User = get_user_model()
 
@@ -101,3 +103,32 @@ class BodyMeasurementSerializer(serializers.ModelSerializer):
         if all(attrs.get(field) is None for field in BodyMeasurement.FIELDS):
             raise serializers.ValidationError("Enter at least one measurement.")
         return attrs
+
+
+class NutritionProfileSerializer(serializers.ModelSerializer):
+    heightCm = serializers.FloatField(source="height_cm", min_value=100, max_value=250)
+    birthYear = serializers.IntegerField(source="birth_year")
+
+    class Meta:
+        model = NutritionProfile
+        fields = ["heightCm", "birthYear", "sex", "activity", "goal"]
+
+    def validate_birthYear(self, value):
+        year = timezone.localdate().year
+        if not year - 100 <= value <= year - 12:
+            raise serializers.ValidationError("Enter a real birth year (age 12-100).")
+        return value
+
+
+class MealSerializer(serializers.ModelSerializer):
+    eatenAt = serializers.DateTimeField(source="eaten_at")
+    kcal = serializers.IntegerField(min_value=0, max_value=5000)
+    protein = serializers.FloatField(source="protein_g", min_value=0, max_value=500, default=0)
+    carbs = serializers.FloatField(source="carbs_g", min_value=0, max_value=500, default=0)
+    fat = serializers.FloatField(source="fat_g", min_value=0, max_value=500, default=0)
+    fromAi = serializers.BooleanField(source="from_ai", default=False)
+
+    class Meta:
+        model = Meal
+        fields = ["id", "name", "eatenAt", "kcal", "protein", "carbs", "fat", "fromAi"]
+        read_only_fields = ["id"]

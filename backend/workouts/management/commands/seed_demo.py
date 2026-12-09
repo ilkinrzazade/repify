@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from workouts.models import BodyMeasurement, ExerciseEntry, Workout
+from workouts.models import BodyMeasurement, ExerciseEntry, Meal, NutritionProfile, Workout
 
 DEMO_EMAIL = "demo@repify.app"
 DEMO_PASSWORD = "demo1234"
@@ -78,6 +78,31 @@ class Command(BaseCommand):
                 waist_cm=waist,
                 chest_cm=100 + i,
             )
+
+        # Nutrition: a profile and meals for the last three days (only past times).
+        NutritionProfile.objects.update_or_create(
+            user=user,
+            defaults={"height_cm": 180, "birth_year": 1999, "sex": "male",
+                      "activity": "medium", "goal": "gain"},
+        )
+        Meal.objects.filter(user=user).delete()
+        day_meals = [
+            (8, 30, "Oatmeal with banana", 420, 14, 72, 8),
+            (13, 0, "Chicken, rice and salad", 650, 48, 70, 16),
+            (16, 30, "Greek yogurt with nuts", 280, 20, 14, 15),
+            (19, 30, "Salmon with potatoes", 610, 40, 45, 26),
+        ]
+        now = timezone.localtime()
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        for days in (2, 1, 0):
+            for hour, minute, name, kcal, protein, carbs, fat in day_meals:
+                eaten_at = midnight - timedelta(days=days) + timedelta(hours=hour, minutes=minute)
+                if eaten_at > now:
+                    continue
+                Meal.objects.create(
+                    user=user, eaten_at=eaten_at, name=name, kcal=kcal,
+                    protein_g=protein, carbs_g=carbs, fat_g=fat,
+                )
 
         self.stdout.write(self.style.SUCCESS(
             f"Demo user ready: {DEMO_EMAIL} / {DEMO_PASSWORD} ({len(plans)} workouts)"

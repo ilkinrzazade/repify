@@ -6,12 +6,14 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .ai import AiError, AiNotConfigured, coach_reply, recognize_equipment
+from .ai import AiError, AiNotConfigured, coach_reply, recognize_equipment, recognize_food
 from .coach import CoachChatSerializer, build_coach_context
-from .models import BodyMeasurement, Workout
+from .models import BodyMeasurement, Meal, NutritionProfile, Workout
 from .serializers import (
     BodyMeasurementSerializer,
     LoginSerializer,
+    MealSerializer,
+    NutritionProfileSerializer,
     RegisterSerializer,
     WorkoutSerializer,
 )
@@ -184,3 +186,81 @@ class BodyMeasurementViewSet(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+
+class NutritionProfileView(APIView):
+    """
+    GET /api/profile/  my nutrition profile (404 if not set yet)
+    PUT /api/profile/  create or update it
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile = NutritionProfile.objects.filter(user=request.user).first()
+        if profile is None:
+            return Response({"detail": "No profile yet."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(NutritionProfileSerializer(profile).data)
+
+    def put(self, request):
+        profile = NutritionProfile.objects.filter(user=request.user).first()
+        serializer = NutritionProfileSerializer(profile, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=request.user)
+        return Response(serializer.data)
+
+
+class MealViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """
+    GET    /api/meals/?since=2026-12-01  my meals (newest first)
+    POST   /api/meals/                   add a meal
+    DELETE /api/meals/<id>/              delete a meal
+    """
+
+    serializer_class = MealSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        meals = Meal.objects.filter(user=self.request.user)
+        since = self.request.query_params.get("since")
+        if since:
+            meals = meals.filter(eaten_at__date__gte=since)
+        return meals
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class FoodRecognizeView(APIView):
+    """
+    POST /api/nutrition/recognize/  (multipart form, field "image")
+    Returns the AI's estimate: foods, calories and macros. Nothing is saved,
+    the user checks the numbers first.
+    """
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        image = request.FILES.get("image")
+        if image is None:
+            return Response({"detail": "Send a photo in the 'image' field."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if image.size > MAX_IMAGE_BYTES:
+            return Response({"detail": "The photo is too large (max 8 MB)."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        mime_type = image.content_type or "image/jpeg"
+        if not mime_type.startswith("image/"):
+            mime_type = "image/jpeg"
+        try:
+            result = recognize_food(image.read(), mime_type)
+        except AiNotConfigured as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except AiError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response(result)

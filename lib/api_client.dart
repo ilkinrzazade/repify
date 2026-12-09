@@ -5,13 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'body_store.dart';
+import 'nutrition.dart';
 import 'workout_store.dart';
 
 /// Error with a message that can be shown to the user.
 class ApiException implements Exception {
   final String message;
+  final int? statusCode;
 
-  ApiException(this.message);
+  ApiException(this.message, {this.statusCode});
 
   @override
   String toString() => message;
@@ -177,6 +179,71 @@ class ApiClient {
     await _send('DELETE', '/api/measurements/$id/');
   }
 
+  // ---------- Nutrition ----------
+
+  // null when the user has not set up a profile yet.
+  Future<NutritionProfile?> fetchProfile() async {
+    try {
+      final data = await _send('GET', '/api/profile/');
+      if (data is! Map) return null;
+      return NutritionProfile.fromJson(Map<String, dynamic>.from(data));
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<NutritionProfile> saveProfile(NutritionProfile profile) async {
+    final data = await _send('PUT', '/api/profile/', body: profile.toJson());
+    if (data is! Map) throw ApiException('Unexpected answer from the server.');
+    return NutritionProfile.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<List<Meal>> fetchMeals({DateTime? since}) async {
+    final query = since == null ? '' : '?since=${dateText(since)}';
+    final data = await _send('GET', '/api/meals/$query');
+    if (data is! List) return [];
+    return data.whereType<Map>().map((m) => Meal.fromJson(Map<String, dynamic>.from(m))).toList();
+  }
+
+  Future<Meal> createMeal(Meal meal) async {
+    final data = await _send('POST', '/api/meals/', body: meal.toJson());
+    if (data is! Map) throw ApiException('Unexpected answer from the server.');
+    return Meal.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<void> deleteMeal(String id) async {
+    await _send('DELETE', '/api/meals/$id/');
+  }
+
+  // Sends a photo of a meal. The server asks the AI for calories and macros.
+  Future<FoodEstimate> recognizeFood(List<int> imageBytes) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/api/nutrition/recognize/'),
+    );
+    if (token != null) request.headers['Authorization'] = 'Token $token';
+    request.headers['Accept'] = 'application/json';
+    request.files.add(http.MultipartFile.fromBytes('image', imageBytes, filename: 'meal.jpg'));
+
+    late http.Response response;
+    try {
+      final streamed = await request.send().timeout(const Duration(seconds: 60));
+      response = await http.Response.fromStream(streamed);
+    } catch (_) {
+      throw ApiException('Cannot reach the server at $baseUrl');
+    }
+    if (response.statusCode == 401) {
+      throw ApiException('Session expired. Please log in again.');
+    }
+    if (response.statusCode >= 400) {
+      throw ApiException(_errorMessage(response), statusCode: response.statusCode);
+    }
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    if (data is! Map) throw ApiException('Unexpected answer from the server.');
+    return FoodEstimate.fromJson(Map<String, dynamic>.from(data));
+  }
+
   // ---------- AI equipment scanner ----------
 
   /// Sends a photo to the server, which asks the AI what equipment it shows.
@@ -268,6 +335,10 @@ class ApiClient {
           response = await http
               .post(uri, headers: _headers, body: encoded)
               .timeout(limit);
+        case 'PUT':
+          response = await http
+              .put(uri, headers: _headers, body: encoded)
+              .timeout(limit);
         case 'DELETE':
           response = await http.delete(uri, headers: _headers).timeout(limit);
         default:
@@ -283,7 +354,7 @@ class ApiClient {
       throw ApiException('Session expired. Please log in again.');
     }
     if (response.statusCode >= 400) {
-      throw ApiException(_errorMessage(response));
+      throw ApiException(_errorMessage(response), statusCode: response.statusCode);
     }
     if (response.body.isEmpty) return null;
     return jsonDecode(utf8.decode(response.bodyBytes));
