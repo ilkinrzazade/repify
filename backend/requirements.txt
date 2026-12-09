@@ -1,3 +1,7 @@
 Django>=5.0,<6.0
 djangorestframework>=3.15
 django-cors-headers>=4.3
+# Only needed on the server (Render):
+gunicorn>=23.0
+psycopg[binary]>=3.2
+whitenoise>=6.7

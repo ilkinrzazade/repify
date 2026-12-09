@@ -1,50 +1,157 @@
 # Repify
 
-A mobile app for logging gym workouts and tracking progress.
-Built with Flutter for the Mobile Application Development coursework at KTU.
+Repify is a gym tracker for Android, built with Flutter and a Django REST backend.
+It logs workouts, shows progress, plans the next workout and has two AI features
+(equipment scanner and a coach chat) that use Google Gemini through the server.
+
+Made for the Mobile Application Development course (T120M159) at KTU.
 
 ## Features
 
-- Live workout session with a timer, exercise logging, and total weight lifted
-- Workout history with details (duration, exercises, volume)
-- Progress line chart per exercise
-- Manual workout entry
-- Profile, settings, and dark mode
-- Login screen with input validation
+**Training**
+- Live workout with a timer, or log a past workout (date and duration)
+- Smart workout: pick a focus (Push, Pull, Legs, Upper, Full body), your time and goal,
+  and get a plan with sets, reps and weights based on your history
+- Weight suggestions (progressive overload) and muscle recovery (48 hour rule)
+- Edit and delete saved workouts
+- Exercise library with pictures, steps and video tutorials
 
-## Tech stack
+**Progress**
+- Week and month overview charts, personal records, strength chart (line or bar)
+- Achievements and week streak
+- Body measurements (weight, arm, waist...) with a chart
+- Progress photos with a before / after slider (photos never leave the phone)
 
-- Flutter / Dart
-- fl_chart (charts)
-- Planned: Django REST Framework + PostgreSQL backend
+**Nutrition**
+- Daily calorie and protein targets (Mifflin-St Jeor formula, based on your goal)
+- Meal log with quick add
+- AI calorie estimate from a photo of the meal (the user checks the numbers before saving)
 
-## How to build and run
+**AI and health**
+- Equipment scanner: take a photo of a machine, get the exercises you can do on it
+- AI coach chat that knows your workouts, records, body measurements and meals
+- Google Health Connect: steps, heart rate and active calories; finished workouts are saved there
 
-Requirements: Flutter SDK, Android Studio (Android SDK), an emulator or a real Android device.
+**Technical**
+- Token login, every user only sees their own data
+- Offline first: everything is saved on the phone and synced when the server is reachable
+- 82 Flutter tests and 48 backend tests
+
+## Architecture
+
+```
+Flutter app  --- HTTPS + JSON, token auth --->  Django REST Framework  --->  PostgreSQL / SQLite
+(screens, stores,                                (API, admin panel)     --->  Google Gemini (AI)
+ local cache, Health Connect)
+```
+
+The Gemini API key is only on the server. The app never sees it.
+
+## Project structure
+
+```
+lib/
+  main.dart
+  screens/    all screens
+  widgets/    reusable cards and sheets
+  services/   API client, Health Connect
+  data/       stores and models (workouts, body, nutrition, coach chat)
+  logic/      plain Dart logic: stats, coach rules, workout planner, achievements
+  theme/      colors and theme
+test/         Flutter unit and widget tests
+backend/      Django project (config/ and the workouts app)
+render.yaml   deploy settings for Render
+```
+
+## Run it locally
+
+You need the Flutter SDK, Android Studio with an emulator, and Python 3.10 or newer.
+
+**1. Backend**
 
 ```bash
-git clone https://github.com/ilkinrzazade/repify.git
-cd repify
+cd backend
+python -m venv venv
+venv\Scripts\activate            # macOS / Linux: source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo       # demo user, sample data and an admin account
+python manage.py runserver
+```
+
+For the AI features put a Gemini API key in `backend/ai_key.txt` (this file is in
+`.gitignore`) or set the `GEMINI_API_KEY` environment variable.
+
+**2. App** (in a second terminal, with the emulator running)
+
+```bash
 flutter pub get
 flutter run
 ```
 
-Build an APK:
+The emulator reaches the laptop at `http://10.0.2.2:8000`, which is the default.
+Log in with `demo@repify.app` / `demo1234`.
+
+Local admin panel: http://127.0.0.1:8000/admin/ with `admin` / `admin12345`.
+
+## Tests
 
 ```bash
-flutter build apk --release
+flutter test                        # app
+cd backend && python manage.py test # API
 ```
 
-The APK is created at `build/app/outputs/flutter-apk/app-release.apk`.
+The AI is replaced by a fake in the tests, so they run without internet.
 
-## Project status
+## Build the APK
 
-- Iteration 1 (UI): done
-- Iteration 2 (backend): planned
-- Iteration 3 (testing and release): planned
+```bash
+flutter build apk --release --dart-define=API_URL=https://<your-server>.onrender.com
+```
 
-Data is currently stored in memory (sample data, resets on restart).
+The APK is at `build/app/outputs/flutter-apk/app-release.apk`.
+Without `API_URL` the app uses the emulator address. The server address can also be
+changed in the app (Settings, or the server icon on the login screen).
+
+## Deploy the server (Render, free)
+
+1. Push the repo to GitHub.
+2. On render.com: New > Blueprint, choose the repo. Render reads `render.yaml` and creates
+   the web service and a PostgreSQL database.
+3. Fill in `GEMINI_API_KEY` and `DJANGO_ADMIN_PASSWORD` when Render asks for them.
+
+Every deploy runs the migrations and refreshes the demo account. A free server sleeps
+after 15 minutes without requests and needs about a minute to wake up.
+
+## API
+
+All endpoints except health, register and login need `Authorization: Token <token>`.
+
+| Method | URL | What it does |
+|---|---|---|
+| GET | `/api/health/` | Server check |
+| POST | `/api/auth/register/` | Create an account, returns a token |
+| POST | `/api/auth/login/` | Log in, returns a token |
+| POST | `/api/auth/logout/` | Delete the token |
+| GET, POST | `/api/workouts/` | My workouts / save a workout with its exercises |
+| GET, PUT, DELETE | `/api/workouts/<id>/` | One workout: read, change, delete |
+| GET | `/api/stats/` | Totals and personal records |
+| GET, POST | `/api/measurements/` | Body measurements |
+| DELETE | `/api/measurements/<id>/` | Delete a measurement |
+| GET, PUT | `/api/profile/` | Nutrition profile (height, age, goal...) |
+| GET, POST | `/api/meals/` | Meals (`?since=YYYY-MM-DD`) |
+| DELETE | `/api/meals/<id>/` | Delete a meal |
+| POST | `/api/equipment/recognize/` | Photo of a machine > equipment and exercises (AI) |
+| POST | `/api/nutrition/recognize/` | Photo of a meal > calories and macros (AI) |
+| POST | `/api/coach/chat/` | AI coach answer based on my data |
+
+## Status
+
+- Iteration 1, UI: done
+- Iteration 2, backend and framework: done
+- Iteration 3, finished app: smart workout, nutrition, body progress, editing,
+  online server and APK
 
 ## Author
 
-Ilkin Rzazade
+Ilkin Rzazade, KTU

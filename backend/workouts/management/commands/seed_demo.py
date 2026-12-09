@@ -1,5 +1,8 @@
 from datetime import timedelta
 
+import os
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -18,9 +21,13 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         User = get_user_model()
 
-        if not User.objects.filter(username=ADMIN_USERNAME).exists():
-            User.objects.create_superuser(ADMIN_USERNAME, "admin@repify.app", ADMIN_PASSWORD)
-            self.stdout.write(f"Admin created: {ADMIN_USERNAME} / {ADMIN_PASSWORD}")
+        # On a public server the admin password must come from an environment variable.
+        admin_password = os.environ.get("DJANGO_ADMIN_PASSWORD") or (
+            ADMIN_PASSWORD if settings.DEBUG else None
+        )
+        if admin_password and not User.objects.filter(username=ADMIN_USERNAME).exists():
+            User.objects.create_superuser(ADMIN_USERNAME, "admin@repify.app", admin_password)
+            self.stdout.write(f"Admin created: {ADMIN_USERNAME}")
 
         user, created = User.objects.get_or_create(
             username=DEMO_EMAIL, defaults={"email": DEMO_EMAIL}

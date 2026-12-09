@@ -1,0 +1,31 @@
+# Render blueprint: the Django API and a PostgreSQL database (free plans).
+# Render reads this file when you create a "Blueprint" from the GitHub repo.
+services:
+  - type: web
+    name: repify-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate && python manage.py seed_demo
+    startCommand: gunicorn config.wsgi:application --timeout 90
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: repify-db
+          property: connectionString
+      # Typed in the Render dashboard, never stored in git:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DJANGO_ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: repify-db
+    plan: free
+    databaseName: repify
+    user: repify

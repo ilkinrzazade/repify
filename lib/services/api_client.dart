@@ -58,8 +58,12 @@ class ApiClient {
   static final ApiClient instance = ApiClient._();
 
   /// 10.0.2.2 is how the Android emulator reaches the laptop it runs on.
-  static const String defaultBaseUrl = 'http://10.0.2.2:8000';
-  static const Duration _timeout = Duration(seconds: 8);
+  // The emulator reaches the laptop at 10.0.2.2. A release APK gets the online
+  // server with: flutter build apk --dart-define=API_URL=https://...
+  static const String defaultBaseUrl =
+      String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8000');
+  // A free online server can need ~1 minute to wake up.
+  static const Duration _timeout = Duration(seconds: 30);
 
   static const String _urlKey = 'server_url';
   static const String _tokenKey = 'auth_token';
