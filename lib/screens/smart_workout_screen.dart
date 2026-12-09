@@ -58,9 +58,11 @@ class _SmartWorkoutScreenState extends State<SmartWorkoutScreen> {
           ),
         ),
         const SizedBox(width: 10),
-        Text(
-          text,
-          style: const TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w800),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w800),
+          ),
         ),
       ],
     );

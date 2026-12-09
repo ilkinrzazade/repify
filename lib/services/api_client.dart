@@ -57,6 +57,9 @@ class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
+  // Tests replace this with a fake (MockClient), so no real server is needed.
+  http.Client client = http.Client();
+
   /// 10.0.2.2 is how the Android emulator reaches the laptop it runs on.
   // The emulator reaches the laptop at 10.0.2.2. A release APK gets the online
   // server with: flutter build apk --dart-define=API_URL=https://...
@@ -238,7 +241,7 @@ class ApiClient {
 
     late http.Response response;
     try {
-      final streamed = await request.send().timeout(const Duration(seconds: 60));
+      final streamed = await client.send(request).timeout(const Duration(seconds: 60));
       response = await http.Response.fromStream(streamed);
     } catch (_) {
       throw ApiException('Cannot reach the server at $baseUrl');
@@ -270,7 +273,7 @@ class ApiClient {
 
     late http.Response response;
     try {
-      final streamed = await request.send().timeout(const Duration(seconds: 60));
+      final streamed = await client.send(request).timeout(const Duration(seconds: 60));
       response = await http.Response.fromStream(streamed);
     } catch (_) {
       throw ApiException('Cannot reach the server at $baseUrl');
@@ -340,17 +343,17 @@ class ApiClient {
     try {
       switch (method) {
         case 'GET':
-          response = await http.get(uri, headers: _headers).timeout(limit);
+          response = await client.get(uri, headers: _headers).timeout(limit);
         case 'POST':
-          response = await http
+          response = await client
               .post(uri, headers: _headers, body: encoded)
               .timeout(limit);
         case 'PUT':
-          response = await http
+          response = await client
               .put(uri, headers: _headers, body: encoded)
               .timeout(limit);
         case 'DELETE':
-          response = await http.delete(uri, headers: _headers).timeout(limit);
+          response = await client.delete(uri, headers: _headers).timeout(limit);
         default:
           throw ApiException('Unsupported method $method');
       }
