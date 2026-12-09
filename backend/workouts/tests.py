@@ -9,7 +9,7 @@ from rest_framework.test import APITestCase
 
 from .ai import AiError, AiNotConfigured, chat_contents, parse_ai_answer
 from .coach import build_coach_context
-from .models import Workout
+from .models import BodyMeasurement, Workout
 
 User = get_user_model()
 
@@ -270,3 +270,49 @@ class ChatContentsTests(SimpleTestCase):
         # The greeting is dropped: Gemini expects the user to speak first.
         self.assertEqual([c["role"] for c in contents], ["user", "model"])
         self.assertEqual(contents[0]["parts"][0]["text"], "Hello\nWhat should I train?")
+
+
+class BodyMeasurementTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("ilkin@example.com", "ilkin@example.com", "secret123")
+        self.other = User.objects.create_user("other@example.com", "other@example.com", "secret123")
+        token = Token.objects.create(user=self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_add_and_list(self):
+        response = self.client.post(
+            "/api/measurements/",
+            {"date": "2026-12-01", "weightKg": 78.5, "armCm": 40},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["armCm"], 40)
+        self.assertIsNone(response.data["waistCm"])
+
+        response = self.client.get("/api/measurements/")
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(BodyMeasurement.objects.get().user, self.user)
+
+    def test_needs_at_least_one_value(self):
+        response = self.client.post("/api/measurements/", {"date": "2026-12-01"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unrealistic_value_is_rejected(self):
+        response = self.client.post(
+            "/api/measurements/", {"date": "2026-12-01", "weightKg": 1000}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_only_my_measurements(self):
+        theirs = BodyMeasurement.objects.create(user=self.other, date="2026-12-01", arm_cm=35)
+        self.assertEqual(len(self.client.get("/api/measurements/").data), 0)
+        response = self.client.delete(f"/api/measurements/{theirs.id}/")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(BodyMeasurement.objects.filter(id=theirs.id).exists())
+
+    def test_coach_sees_body_progress(self):
+        BodyMeasurement.objects.create(user=self.user, date="2026-10-01", arm_cm=38.5, weight_kg=80)
+        BodyMeasurement.objects.create(user=self.user, date="2026-12-01", arm_cm=40)
+        context = build_coach_context(self.user)
+        self.assertIn("arm 40 cm (+1.5 cm since 01 Oct 2026)", context)
+        self.assertIn("weight 80 kg", context)

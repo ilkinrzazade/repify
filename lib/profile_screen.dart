@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api_client.dart';
 import 'app_theme.dart';
+import 'body_progress_screen.dart';
 import 'workout_stats.dart';
 import 'workout_store.dart';
 
@@ -69,6 +70,16 @@ class ProfileScreen extends StatelessWidget {
                   _StatCard(icon: Icons.bolt, value: compactNumber(volume), label: 'kg lifted'),
                   _StatCard(icon: Icons.emoji_events, value: '$records', label: 'Personal records'),
                 ],
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BodyProgressScreen()),
+                ),
+                icon: const Icon(Icons.straighten),
+                label: const Text('Body measurements & photos'),
+                style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
             ],
           );

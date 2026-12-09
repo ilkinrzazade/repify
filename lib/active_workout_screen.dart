@@ -9,6 +9,7 @@ import 'exercise_catalog.dart';
 import 'exercise_overview_screen.dart';
 import 'exercise_picker_sheet.dart';
 import 'health_service.dart';
+import 'workout_planner.dart';
 import 'workout_stats.dart';
 import 'workout_store.dart';
 
@@ -28,11 +29,15 @@ class ActiveWorkoutScreen extends StatefulWidget {
   /// Log a workout that already happened.
   final bool pastMode;
 
+  // Exercises from a Smart Workout plan.
+  final List<PlannedExercise>? plan;
+
   const ActiveWorkoutScreen({
     super.key,
     this.initialExercise,
     this.initialName,
     this.pastMode = false,
+    this.plan,
   });
 
   @override
@@ -72,7 +77,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
         });
       });
     }
-    final first = widget.initialExercise;
+    final plan = widget.plan ?? const <PlannedExercise>[];
+    final first = widget.initialExercise ?? (plan.isEmpty ? null : plan.first.name);
     if (first != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) selectExercise(first);
@@ -126,12 +132,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     final fromHistory = lastExerciseFor(WorkoutStore.instance.workouts, name);
     previous ??= fromHistory;
 
+    final planned = plannedFor(name);
     setState(() {
       currentExercise = name;
       lastTime = fromHistory;
-      sets = int.tryParse(previous?.sets ?? '') ?? 3;
-      reps = int.tryParse(previous?.reps ?? '') ?? 10;
-      weight = previous?.weightKg ?? 20.0;
+      sets = planned?.sets ?? int.tryParse(previous?.sets ?? '') ?? 3;
+      reps = planned?.reps ?? int.tryParse(previous?.reps ?? '') ?? 10;
+      weight = planned?.weight ?? previous?.weightKg ?? 20.0;
     });
   }
 
@@ -196,6 +203,27 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       currentExercise = null;
       lastTime = null;
     });
+    // Open the next exercise of the plan.
+    for (final p in widget.plan ?? const <PlannedExercise>[]) {
+      if (!isLogged(p.name)) {
+        selectExercise(p.name);
+        break;
+      }
+    }
+  }
+
+  // Plan values for this exercise, if the workout came from Smart Workout.
+  PlannedExercise? plannedFor(String name) {
+    final key = normalizeExerciseName(name);
+    for (final p in widget.plan ?? const <PlannedExercise>[]) {
+      if (normalizeExerciseName(p.name) == key) return p;
+    }
+    return null;
+  }
+
+  bool isLogged(String name) {
+    final key = normalizeExerciseName(name);
+    return exercises.any((e) => normalizeExerciseName(e.name) == key);
   }
 
   void finish() {
@@ -266,6 +294,42 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   }
 
   // ---------- UI ----------
+
+  Widget _buildPlanItem(PlannedExercise p) {
+    final done = isLogged(p.name);
+    final active = currentExercise != null &&
+        normalizeExerciseName(currentExercise!) == normalizeExerciseName(p.name);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: active ? AppColors.lime.withAlpha(26) : AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: active ? AppColors.lime : AppColors.border),
+          ),
+          leading: Icon(
+            done ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: done ? AppColors.lime : AppColors.muted,
+          ),
+          title: Text(
+            p.name,
+            style: TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.w700,
+              decoration: done ? TextDecoration.lineThrough : null,
+            ),
+          ),
+          subtitle: Text(
+            '${p.sets} × ${p.reps} · ${p.weightText} · rest ${p.restText}',
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          onTap: () => selectExercise(p.name),
+        ),
+      ),
+    );
+  }
 
   Widget _buildLiveHeader() {
     return Container(
@@ -528,6 +592,17 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
               ),
             ),
             const SizedBox(height: 22),
+            if (widget.plan != null && widget.plan!.isNotEmpty) ...[
+              _sectionTitle("Today's plan"),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap an exercise to log it with the planned values.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              ...widget.plan!.map(_buildPlanItem),
+              const SizedBox(height: 22),
+            ],
             _sectionTitle('Log an exercise'),
             const SizedBox(height: 10),
             if (currentExercise == null)

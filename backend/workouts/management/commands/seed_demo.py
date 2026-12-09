@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from workouts.models import ExerciseEntry, Workout
+from workouts.models import BodyMeasurement, ExerciseEntry, Workout
 
 DEMO_EMAIL = "demo@repify.app"
 DEMO_PASSWORD = "demo1234"
@@ -65,6 +65,19 @@ class Command(BaseCommand):
                 ExerciseEntry(workout=workout, order=i, name=n, sets=s, reps=r, weight=w)
                 for i, (n, s, r, w) in enumerate(exercises)
             ])
+
+        # One measurement every two weeks: arm grows, waist gets smaller.
+        BodyMeasurement.objects.filter(user=user).delete()
+        sizes = [(80.5, 38.0, 86.0), (80.0, 38.5, 85.0), (79.5, 39.0, 84.5), (79.0, 39.5, 84.0)]
+        for i, (weight, arm, waist) in enumerate(sizes):
+            BodyMeasurement.objects.create(
+                user=user,
+                date=(today - timedelta(days=42 - 14 * i)).date(),
+                weight_kg=weight,
+                arm_cm=arm,
+                waist_cm=waist,
+                chest_cm=100 + i,
+            )
 
         self.stdout.write(self.style.SUCCESS(
             f"Demo user ready: {DEMO_EMAIL} / {DEMO_PASSWORD} ({len(plans)} workouts)"

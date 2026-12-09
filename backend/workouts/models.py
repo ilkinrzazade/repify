@@ -52,3 +52,30 @@ class ExerciseEntry(models.Model):
     @property
     def volume(self):
         return self.sets * self.reps * self.weight
+
+
+class BodyMeasurement(models.Model):
+    """Body weight and sizes on one day, e.g. arm 40 cm."""
+
+    FIELDS = ["weight_kg", "chest_cm", "waist_cm", "hips_cm", "arm_cm", "thigh_cm", "calf_cm"]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="measurements",
+    )
+    date = models.DateField()
+    weight_kg = models.FloatField(null=True, blank=True)
+    chest_cm = models.FloatField(null=True, blank=True)
+    waist_cm = models.FloatField(null=True, blank=True)
+    hips_cm = models.FloatField(null=True, blank=True)
+    arm_cm = models.FloatField(null=True, blank=True)
+    thigh_cm = models.FloatField(null=True, blank=True)
+    calf_cm = models.FloatField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.user} - {self.date}"

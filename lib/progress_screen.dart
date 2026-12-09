@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'achievements.dart';
 import 'app_theme.dart';
+import 'body_progress_screen.dart';
 import 'workout_stats.dart';
 import 'workout_store.dart';
 
@@ -123,6 +124,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
+            const _BodyProgressLink(),
+            const SizedBox(height: 14),
             _PillToggle(
               options: const ['Week', 'Month'],
               selectedIndex: monthView ? 1 : 0,
@@ -929,6 +932,56 @@ class _RecordCard extends StatelessWidget {
           ),
           Text(shortDate(record.date), style: TextStyle(color: sub, fontSize: 11)),
         ],
+      ),
+    );
+  }
+}
+
+
+// Opens measurements and before/after photos.
+class _BodyProgressLink extends StatelessWidget {
+  const _BodyProgressLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const BodyProgressScreen()),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Row(
+            children: [
+              IconBadge(Icons.straighten, size: 42),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Body progress',
+                      style: TextStyle(color: AppColors.text, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      'Measurements and before / after photos',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: AppColors.lime),
+            ],
+          ),
+        ),
       ),
     );
   }

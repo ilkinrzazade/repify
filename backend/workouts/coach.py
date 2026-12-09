@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Workout
+from .models import BodyMeasurement, Workout
 
 RECENT_WORKOUTS = 6
 MAX_RECORDS = 10
@@ -49,6 +49,36 @@ def _health_line(health):
             continue
         parts.append(f"{label}: {round(value)}")
     return ", ".join(parts)
+
+
+BODY_LABELS = [
+    ("weight_kg", "weight", "kg"),
+    ("arm_cm", "arm", "cm"),
+    ("chest_cm", "chest", "cm"),
+    ("waist_cm", "waist", "cm"),
+    ("hips_cm", "hips", "cm"),
+    ("thigh_cm", "thigh", "cm"),
+    ("calf_cm", "calf", "cm"),
+]
+
+
+def _body_lines(user):
+    # Latest value of each body measurement and the change since the first one.
+    measurements = list(BodyMeasurement.objects.filter(user=user).order_by("date", "id"))
+    parts = []
+    for field, label, unit in BODY_LABELS:
+        values = [(m.date, getattr(m, field)) for m in measurements if getattr(m, field) is not None]
+        if not values:
+            continue
+        first_date, first = values[0]
+        latest = values[-1][1]
+        text = f"{label} {_kg(latest)} {unit}"
+        if len(values) > 1 and latest != first:
+            text += f" ({latest - first:+g} {unit} since {first_date:%d %b %Y})"
+        parts.append(text)
+    if not parts:
+        return []
+    return ["Body measurements (latest): " + ", ".join(parts) + "."]
 
 
 def build_coach_context(user, health=None, now=None):
@@ -98,6 +128,8 @@ def build_coach_context(user, health=None, now=None):
         lines.append("Exercise progress (first -> latest weight, personal record):")
         for name, first, latest, best in best_first[:MAX_RECORDS]:
             lines.append(f"- {name}: {_kg(first)} -> {_kg(latest)} kg, record {_kg(best)} kg")
+
+    lines.extend(_body_lines(user))
 
     if isinstance(health, dict):
         line = _health_line(health)

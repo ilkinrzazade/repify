@@ -4,6 +4,7 @@ import 'active_workout_screen.dart';
 import 'app_theme.dart';
 import 'equipment_screen.dart';
 import 'exercise_catalog.dart';
+import 'smart_workout_screen.dart';
 
 /// The "Train" tab: every way to start or log a workout in one place.
 class TrainScreen extends StatelessWidget {
@@ -86,6 +87,51 @@ class TrainScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+
+        // Smart workout: the app builds the plan.
+        Material(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => _open(context, const SmartWorkoutScreen()),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.lime.withAlpha(120)),
+              ),
+              child: const Row(
+                children: [
+                  IconBadge(Icons.auto_awesome, size: 46),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Smart workout',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Pick a focus and your time, get a ready plan',
+                          style: TextStyle(color: AppColors.muted, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: AppColors.lime),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
 
         // Bento tiles.
         Row(

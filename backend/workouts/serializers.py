@@ -1,7 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import serializers
 
-from .models import ExerciseEntry, Workout
+from .models import BodyMeasurement, ExerciseEntry, Workout
 
 User = get_user_model()
 
@@ -72,4 +72,32 @@ class LoginSerializer(serializers.Serializer):
         if user is None:
             raise serializers.ValidationError("Wrong email or password.")
         attrs["user"] = user
+        return attrs
+
+
+def _size(source, low, high):
+    return serializers.FloatField(
+        source=source, required=False, allow_null=True, min_value=low, max_value=high
+    )
+
+
+class BodyMeasurementSerializer(serializers.ModelSerializer):
+    """camelCase names for the app, e.g. {"date": "2026-12-09", "armCm": 40}."""
+
+    weightKg = _size("weight_kg", 20, 400)
+    chestCm = _size("chest_cm", 30, 250)
+    waistCm = _size("waist_cm", 30, 250)
+    hipsCm = _size("hips_cm", 30, 250)
+    armCm = _size("arm_cm", 10, 100)
+    thighCm = _size("thigh_cm", 20, 150)
+    calfCm = _size("calf_cm", 15, 100)
+
+    class Meta:
+        model = BodyMeasurement
+        fields = ["id", "date", "weightKg", "chestCm", "waistCm", "hipsCm", "armCm", "thighCm", "calfCm"]
+        read_only_fields = ["id"]
+
+    def validate(self, attrs):
+        if all(attrs.get(field) is None for field in BodyMeasurement.FIELDS):
+            raise serializers.ValidationError("Enter at least one measurement.")
         return attrs

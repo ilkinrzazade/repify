@@ -8,8 +8,13 @@ from rest_framework.views import APIView
 
 from .ai import AiError, AiNotConfigured, coach_reply, recognize_equipment
 from .coach import CoachChatSerializer, build_coach_context
-from .models import Workout
-from .serializers import LoginSerializer, RegisterSerializer, WorkoutSerializer
+from .models import BodyMeasurement, Workout
+from .serializers import (
+    BodyMeasurementSerializer,
+    LoginSerializer,
+    RegisterSerializer,
+    WorkoutSerializer,
+)
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -157,3 +162,25 @@ class CoachChatView(APIView):
         except AiError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
         return Response({"reply": reply})
+
+
+class BodyMeasurementViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """
+    GET    /api/measurements/       my body measurements (newest first)
+    POST   /api/measurements/       add one, e.g. {"date": "2026-12-09", "armCm": 40}
+    DELETE /api/measurements/<id>/  delete one
+    """
+
+    serializer_class = BodyMeasurementSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return BodyMeasurement.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

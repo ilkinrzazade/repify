@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'active_workout_screen.dart';
 import 'api_client.dart';
 import 'app_theme.dart';
+import 'body_progress_screen.dart';
+import 'body_store.dart';
 import 'coach_chat_screen.dart';
 import 'equipment_screen.dart';
 import 'health_screen.dart';
@@ -67,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.pop(dialogContext);
               await ApiClient.instance.logout();
               await WorkoutStore.instance.clear();
+              BodyStore.instance.clear();
               if (!mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
@@ -169,6 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             item(Icons.person_outline, 'Profile', () => open(const ProfileScreen())),
+            item(Icons.straighten, 'Body progress', () => open(const BodyProgressScreen())),
             item(Icons.photo_camera_outlined, 'Equipment scanner', () => open(const EquipmentScreen())),
             item(Icons.favorite_border, 'Health Connect', () => open(const HealthScreen())),
             item(Icons.settings_outlined, 'Settings', () => open(const SettingsScreen())),

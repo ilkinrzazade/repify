@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ExerciseEntry, Workout
+from .models import BodyMeasurement, ExerciseEntry, Workout
 
 
 class ExerciseEntryInline(admin.TabularInline):
@@ -34,3 +34,10 @@ class WorkoutAdmin(admin.ModelAdmin):
 class ExerciseEntryAdmin(admin.ModelAdmin):
     list_display = ["name", "sets", "reps", "weight", "workout"]
     search_fields = ["name"]
+
+
+@admin.register(BodyMeasurement)
+class BodyMeasurementAdmin(admin.ModelAdmin):
+    list_display = ["user", "date", "weight_kg", "arm_cm", "chest_cm", "waist_cm"]
+    list_filter = ["user"]
+    date_hierarchy = "date"

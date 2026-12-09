@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'body_store.dart';
 import 'workout_store.dart';
 
 /// Error with a message that can be shown to the user.
@@ -153,6 +154,27 @@ class ApiClient {
 
   Future<void> deleteWorkout(String id) async {
     await _send('DELETE', '/api/workouts/$id/');
+  }
+
+  // ---------- Body measurements ----------
+
+  Future<List<BodyMeasurement>> fetchMeasurements() async {
+    final data = await _send('GET', '/api/measurements/');
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .map((m) => BodyMeasurement.fromJson(Map<String, dynamic>.from(m)))
+        .toList();
+  }
+
+  Future<BodyMeasurement> createMeasurement(BodyMeasurement measurement) async {
+    final data = await _send('POST', '/api/measurements/', body: measurement.toJson());
+    if (data is! Map) throw ApiException('Unexpected answer from the server.');
+    return BodyMeasurement.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  Future<void> deleteMeasurement(String id) async {
+    await _send('DELETE', '/api/measurements/$id/');
   }
 
   // ---------- AI equipment scanner ----------

@@ -5,6 +5,7 @@ from . import views
 
 router = DefaultRouter()
 router.register("workouts", views.WorkoutViewSet, basename="workout")
+router.register("measurements", views.BodyMeasurementViewSet, basename="measurement")
 
 urlpatterns = [
     path("health/", views.health, name="health"),
