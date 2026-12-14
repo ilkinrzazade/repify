@@ -517,3 +517,25 @@ class PublicPagesTests(APITestCase):
         response = self.client.get("/privacy/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Progress photos are saved only on your phone")
+
+
+class MeTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("kamil@gmail.com", "kamil@gmail.com", "secret123")
+        self.client.force_authenticate(self.user)
+
+    def test_change_name(self):
+        response = self.client.put("/api/auth/me/", {"name": "  Kamil "}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["name"], "Kamil")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Kamil")
+
+    def test_empty_or_long_name_is_refused(self):
+        for name in ["", "   ", "x" * 31]:
+            response = self.client.put("/api/auth/me/", {"name": name}, format="json")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_needs_login(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, status.HTTP_401_UNAUTHORIZED)

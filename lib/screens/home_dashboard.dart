@@ -59,12 +59,15 @@ class HomeDashboard extends StatelessWidget {
                         greeting,
                         style: const TextStyle(color: AppColors.muted, fontSize: 14),
                       ),
-                      Text(
-                        '${ApiClient.instance.displayName} 👋',
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
+                      ValueListenableBuilder(
+                        valueListenable: ApiClient.instance.nameNotifier,
+                        builder: (context, _, _) => Text(
+                          '${ApiClient.instance.displayName} 👋',
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],

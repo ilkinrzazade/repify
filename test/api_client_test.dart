@@ -156,7 +156,7 @@ void main() {
   test('greeting name comes from the email', () {
     expect(nameFromEmail('ali.mammadov99@gmail.com'), 'Ali');
     expect(nameFromEmail('KAMIL@mail.com'), 'Kamil');
-    expect(nameFromEmail('123@mail.com'), 'there');
-    expect(nameFromEmail(null), 'there');
+    expect(nameFromEmail('123@mail.com'), 'Athlete');
+    expect(nameFromEmail(null), 'Athlete');
   });
 }

@@ -66,7 +66,8 @@ void main() {
 
   testWidgets('Profile shows totals', (tester) async {
     await show(tester, const ProfileScreen());
-    expect(find.text('Repify user'), findsOneWidget);
+    expect(find.text('Athlete'), findsOneWidget);
+    expect(find.byTooltip('Edit name'), findsOneWidget);
     expect(find.text('18'), findsWidgets);
     expect(find.text('Body measurements & photos'), findsOneWidget);
   });

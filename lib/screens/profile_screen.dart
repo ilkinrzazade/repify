@@ -12,7 +12,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final email = ApiClient.instance.email ?? '';
-    final name = email.isEmpty ? 'Repify user' : email.split('@').first;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
@@ -42,13 +41,30 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text(
-                name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.text,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
+              ValueListenableBuilder(
+                valueListenable: ApiClient.instance.nameNotifier,
+                builder: (context, _, _) => Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(width: 40),
+                    Flexible(
+                      child: Text(
+                        ApiClient.instance.displayName,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.muted),
+                      tooltip: 'Edit name',
+                      onPressed: () => showEditNameDialog(context),
+                    ),
+                  ],
                 ),
               ),
               Text(
@@ -136,6 +152,41 @@ class _StatCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Lets the user change the name shown on Home.
+Future<void> showEditNameDialog(BuildContext context) async {
+  final controller = TextEditingController(text: ApiClient.instance.displayName);
+  final newName = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Your name'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 30,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(hintText: 'Name shown on Home'),
+        onSubmitted: (value) => Navigator.pop(context, value),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, controller.text),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  if (newName == null || newName.trim().isEmpty || !context.mounted) return;
+  try {
+    await ApiClient.instance.updateName(newName);
+  } on ApiException catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.message), backgroundColor: Colors.red),
     );
   }
 }

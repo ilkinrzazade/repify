@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,7 +14,7 @@ import 'package:my_app/data/workout_store.dart';
 String nameFromEmail(String? email) {
   final local = (email ?? '').split('@').first;
   final first = local.split(RegExp(r'[._+\-0-9]+')).firstWhere((p) => p.isNotEmpty, orElse: () => '');
-  if (first.isEmpty) return 'there';
+  if (first.isEmpty) return 'Athlete';
   return first[0].toUpperCase() + first.substring(1).toLowerCase();
 }
 
@@ -84,7 +85,10 @@ class ApiClient {
   String baseUrl = defaultBaseUrl;
   String? token;
   String? email;
-  String? name; // first name from Google, empty for email accounts
+  // First name (from Google or edited in Profile). Home listens to it.
+  final ValueNotifier<String?> nameNotifier = ValueNotifier(null);
+  String? get name => nameNotifier.value;
+  set name(String? value) => nameNotifier.value = value;
 
   bool get isLoggedIn => token != null;
 
@@ -137,6 +141,13 @@ class ApiClient {
   Future<void> googleLogin(String idToken) async {
     final data = await _send('POST', '/api/auth/google/', body: {'idToken': idToken});
     await _saveSession(data);
+  }
+
+  Future<void> updateName(String newName) async {
+    final data = await _send('PUT', '/api/auth/me/', body: {'name': newName.trim()});
+    name = data is Map ? '${data['name'] ?? ''}' : newName.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_nameKey, name!);
   }
 
   Future<void> logout() async {

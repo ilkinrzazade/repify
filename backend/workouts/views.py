@@ -83,6 +83,25 @@ class GoogleLoginView(APIView):
         return _auth_response(user, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
+class MeView(APIView):
+    """GET or PUT /api/auth/me/ - the user's email and first name."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"email": request.user.email, "name": request.user.first_name})
+
+    def put(self, request):
+        name = request.data.get("name")
+        name = name.strip() if isinstance(name, str) else ""
+        if not name or len(name) > 30:
+            return Response({"detail": "Name must be 1 to 30 characters."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        request.user.first_name = name
+        request.user.save(update_fields=["first_name"])
+        return Response({"email": request.user.email, "name": name})
+
+
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 

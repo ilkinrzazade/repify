@@ -138,6 +138,7 @@ All endpoints except health, register, login and Google login need `Authorizatio
 | GET | `/` and `/privacy/` | Public homepage and privacy policy (needed for Google sign-in) |
 | POST | `/api/auth/register/` | Create an account, returns a token |
 | POST | `/api/auth/login/` | Log in, returns a token |
+| GET, PUT | `/api/auth/me/` | Read or change the user's name |
 | POST | `/api/auth/google/` | Sign in with a Google ID token (account is created on first login) |
 | POST | `/api/auth/logout/` | Delete the token |
 | GET, POST | `/api/workouts/` | My workouts / save a workout with its exercises |
