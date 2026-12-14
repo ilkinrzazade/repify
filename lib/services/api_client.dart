@@ -120,6 +120,11 @@ class ApiClient {
     await _saveSession(data);
   }
 
+  Future<void> googleLogin(String idToken) async {
+    final data = await _send('POST', '/api/auth/google/', body: {'idToken': idToken});
+    await _saveSession(data);
+  }
+
   Future<void> logout() async {
     try {
       await _send('POST', '/api/auth/logout/');

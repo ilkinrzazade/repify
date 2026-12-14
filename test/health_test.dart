@@ -49,4 +49,9 @@ void main() {
     expect(estimateWorkoutCalories(const Duration(hours: 1)), 375);
     expect(estimateWorkoutCalories(const Duration(minutes: 30), bodyWeightKg: 80), 200);
   });
+
+  test('calories from steps', () {
+    expect(stepCalories(6000, bodyWeightKg: 80), closeTo(240, 0.01));
+    expect(stepCalories(0), 0);
+  });
 }

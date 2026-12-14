@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_app/screens/login_screen.dart';
 import 'package:my_app/services/api_client.dart';
+import 'package:my_app/services/google_login.dart';
 
 /// Fake login so widget tests do not need a running server.
 Future<void> fakeLoginOk(String email, String password, {required bool createAccount}) async {}
@@ -70,5 +71,47 @@ void main() {
     await tester.pump();
 
     expect(find.text('Create account'), findsWidgets);
+  });
+
+  testWidgets('Google button is hidden when no client ID is set', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: LoginScreen(authenticate: fakeLoginOk)),
+    );
+    expect(find.text('Continue with Google'), findsNothing);
+  });
+
+  testWidgets('Closing the Google picker keeps the login screen', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          authenticate: fakeLoginOk,
+          showGoogle: true,
+          googleAuthenticate: () async => throw GoogleLoginCancelled(),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('Continue with Google'));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pump();
+
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('Google sign-in error is shown', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          authenticate: fakeLoginOk,
+          showGoogle: true,
+          googleAuthenticate: () async => throw ApiException('This sign-in was made for another app.'),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('Continue with Google'));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pump();
+
+    expect(find.text('This sign-in was made for another app.'), findsOneWidget);
   });
 }

@@ -4,6 +4,7 @@ import 'package:my_app/data/workout_store.dart';
 import 'package:my_app/screens/home_screen.dart';
 import 'package:my_app/screens/settings_screen.dart';
 import 'package:my_app/services/api_client.dart';
+import 'package:my_app/services/google_login.dart';
 import 'package:my_app/theme/app_theme.dart';
 
 /// Signature of the function that logs in or creates an account.
@@ -27,10 +28,18 @@ Future<void> _authenticateWithServer(
   await WorkoutStore.instance.onLoggedIn();
 }
 
+Future<void> _googleWithServer() async {
+  final idToken = await googleIdToken();
+  await ApiClient.instance.googleLogin(idToken);
+  await WorkoutStore.instance.onLoggedIn();
+}
+
 class LoginScreen extends StatefulWidget {
   final AuthenticateFn? authenticate;
+  final Future<void> Function()? googleAuthenticate;
+  final bool? showGoogle; // null: shown when a Google client ID is set
 
-  const LoginScreen({super.key, this.authenticate});
+  const LoginScreen({super.key, this.authenticate, this.googleAuthenticate, this.showGoogle});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -76,6 +85,24 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() => loading = false);
       showError(e is ApiException ? e.message : 'Something went wrong: $e');
+    }
+  }
+
+  Future<void> googleLogin() async {
+    setState(() => loading = true);
+    try {
+      await (widget.googleAuthenticate ?? _googleWithServer)();
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    } on GoogleLoginCancelled {
+      if (mounted) setState(() => loading = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      showError(e is ApiException ? e.message : 'Google sign-in failed: $e');
     }
   }
 
@@ -231,6 +258,33 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : 'No account? Create one',
                                 ),
                               ),
+                              if (widget.showGoogle ?? googleLoginAvailable) ...[
+                                const SizedBox(height: 6),
+                                const Row(
+                                  children: [
+                                    Expanded(child: Divider(color: AppColors.border)),
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 12),
+                                      child: Text('or', style: TextStyle(color: AppColors.muted)),
+                                    ),
+                                    Expanded(child: Divider(color: AppColors.border)),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: loading ? null : googleLogin,
+                                  icon: const Icon(Icons.account_circle_outlined),
+                                  label: const Text(
+                                    'Continue with Google',
+                                    style: TextStyle(fontWeight: FontWeight.w700),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.text,
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    side: const BorderSide(color: AppColors.border),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),

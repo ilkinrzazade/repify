@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:my_app/data/body_store.dart';
 import 'package:my_app/data/workout_store.dart';
 
 // Daily goals shown as rings on the Home screen.
@@ -16,6 +17,10 @@ const int trainingGoalMinutes = 45;
 double estimateWorkoutCalories(Duration duration, {double bodyWeightKg = 75, double met = 5}) {
   return met * bodyWeightKg * duration.inSeconds / 3600;
 }
+
+// Walking burns about 0.5 kcal per kg of body weight per 1000 steps.
+// Used when the phone does not save calories to Health Connect.
+double stepCalories(int steps, {double bodyWeightKg = 75}) => steps * bodyWeightKg * 0.0005;
 
 /// 0..1 value for a progress ring.
 double ringProgress(num value, num goal) => goal <= 0 ? 0 : (value / goal).clamp(0.0, 1.0).toDouble();
@@ -31,9 +36,15 @@ class HeartSample {
 class DailyHealth {
   final int steps;
   final double activeCalories;
+  final bool caloriesEstimated; // true when counted from steps
   final List<HeartSample> heartRate; // sorted by time
 
-  const DailyHealth({this.steps = 0, this.activeCalories = 0, this.heartRate = const []});
+  const DailyHealth({
+    this.steps = 0,
+    this.activeCalories = 0,
+    this.caloriesEstimated = false,
+    this.heartRate = const [],
+  });
 
   bool get hasHeartRate => heartRate.isNotEmpty;
   double? get latestBpm => heartRate.isEmpty ? null : heartRate.last.bpm;
@@ -199,7 +210,18 @@ class HealthService extends ChangeNotifier {
     final calories = (await read(HealthDataType.ACTIVE_ENERGY_BURNED))
         .fold<double>(0, (s, p) => s + _number(p.value));
 
-    today = DailyHealth(steps: steps, activeCalories: calories, heartRate: heart);
+    // Samsung Health shares steps but not calories, so the phone alone
+    // gives almost nothing. Then count calories from the steps instead.
+    final weight = latestValue(BodyStore.instance.measurements, 'weightKg') ?? 75;
+    final fromSteps = stepCalories(steps, bodyWeightKg: weight);
+    final estimated = fromSteps > calories;
+
+    today = DailyHealth(
+      steps: steps,
+      activeCalories: estimated ? fromSteps : calories,
+      caloriesEstimated: estimated,
+      heartRate: heart,
+    );
     lastUpdated = now;
     error = problems.isEmpty ? null : 'Could not read: ${problems.join(' | ')}';
     debugPrint('Health Connect today: $steps steps, ${calories.round()} kcal, '

@@ -17,6 +17,7 @@ import 'package:my_app/screens/progress_screen.dart';
 import 'package:my_app/screens/settings_screen.dart';
 import 'package:my_app/screens/train_screen.dart';
 import 'package:my_app/services/api_client.dart';
+import 'package:my_app/services/google_login.dart';
 import 'package:my_app/theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -70,6 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () async {
               Navigator.pop(dialogContext);
               await ApiClient.instance.logout();
+              await googleSignOut();
               await WorkoutStore.instance.clear();
               BodyStore.instance.clear();
               NutritionStore.instance.clear();

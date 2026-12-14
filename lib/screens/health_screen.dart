@@ -239,7 +239,7 @@ class _TodaySummary extends StatelessWidget {
                 color: calorieColor,
                 value: '${health.activeCalories.round()}',
                 unit: 'kcal',
-                label: 'Active calories',
+                label: health.caloriesEstimated ? 'Estimated from steps' : 'Active calories',
                 progress: ringProgress(health.activeCalories, calorieGoal),
               ),
               _MetricTile(

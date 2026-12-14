@@ -12,6 +12,7 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("auth/register/", views.RegisterView.as_view(), name="register"),
     path("auth/login/", views.LoginView.as_view(), name="login"),
+    path("auth/google/", views.GoogleLoginView.as_view(), name="google-login"),
     path("auth/logout/", views.LogoutView.as_view(), name="logout"),
     path("stats/", views.stats, name="stats"),
     path("equipment/recognize/", views.EquipmentRecognizeView.as_view(), name="equipment-recognize"),

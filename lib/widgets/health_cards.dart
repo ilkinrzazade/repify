@@ -170,7 +170,7 @@ class _DailyProgressCard extends StatelessWidget {
                     _RingLegend(
                       color: calorieColor,
                       icon: Icons.local_fire_department,
-                      label: 'Active calories',
+                      label: health.caloriesEstimated ? 'Calories (est.)' : 'Active calories',
                       value: '${health.activeCalories.round()}',
                       goal: '/$calorieGoal kcal',
                     ),

@@ -9,6 +9,7 @@ from rest_framework.test import APITestCase
 
 from .ai import AiError, AiNotConfigured, chat_contents, parse_ai_answer, parse_food_answer
 from .coach import build_coach_context
+from .google_auth import GoogleAuthError, check_token_info
 from .models import BodyMeasurement, Meal, NutritionProfile, Workout
 
 User = get_user_model()
@@ -74,6 +75,63 @@ class AuthTests(APITestCase):
     def test_health_is_public(self):
         response = self.client.get("/api/health/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+GOOGLE_INFO = {
+    "aud": "web-client.apps.googleusercontent.com",
+    "iss": "https://accounts.google.com",
+    "email": "Ali@Gmail.com",
+    "email_verified": "true",
+}
+
+
+class GoogleTokenCheckTests(SimpleTestCase):
+    ids = {"web-client.apps.googleusercontent.com"}
+
+    def test_good_token_gives_lowercase_email(self):
+        self.assertEqual(check_token_info(GOOGLE_INFO, self.ids), "ali@gmail.com")
+
+    def test_token_for_another_app_is_refused(self):
+        with self.assertRaises(GoogleAuthError):
+            check_token_info({**GOOGLE_INFO, "aud": "other-app"}, self.ids)
+
+    def test_unverified_email_is_refused(self):
+        with self.assertRaises(GoogleAuthError):
+            check_token_info({**GOOGLE_INFO, "email_verified": "false"}, self.ids)
+
+    def test_server_without_client_ids_is_refused(self):
+        with self.assertRaises(GoogleAuthError):
+            check_token_info(GOOGLE_INFO, set())
+
+
+class GoogleLoginTests(APITestCase):
+    url = "/api/auth/google/"
+
+    @patch("workouts.views.verify_google_token", return_value="ali@gmail.com")
+    def test_first_google_login_creates_account(self, _):
+        response = self.client.post(self.url, {"idToken": "abc"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["email"], "ali@gmail.com")
+        user = User.objects.get(username="ali@gmail.com")
+        self.assertFalse(user.has_usable_password())
+
+    @patch("workouts.views.verify_google_token", return_value="tester@repify.app")
+    def test_existing_email_logs_into_same_account(self, _):
+        user = User.objects.create_user("tester@repify.app", "tester@repify.app", "secret123")
+        response = self.client.post(self.url, {"idToken": "abc"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["token"], Token.objects.get(user=user).key)
+        self.assertEqual(User.objects.count(), 1)
+
+    @patch("workouts.views.verify_google_token", side_effect=GoogleAuthError("This sign-in was made for another app."))
+    def test_bad_token_is_refused(self, _):
+        response = self.client.post(self.url, {"idToken": "abc"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("another app", response.data["detail"])
+
+    def test_missing_token(self):
+        response = self.client.post(self.url, {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
 
 class WorkoutApiTests(APITestCase):
@@ -444,3 +502,15 @@ class FoodParsingTests(SimpleTestCase):
     def test_no_food_raises_error(self):
         with self.assertRaises(AiError):
             parse_food_answer('{"name": "", "items": []}')
+
+
+class PublicPagesTests(APITestCase):
+    def test_homepage_links_to_privacy_policy(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/privacy/")
+
+    def test_privacy_policy_is_public(self):
+        response = self.client.get("/privacy/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Progress photos are saved only on your phone")

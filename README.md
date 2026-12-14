@@ -106,8 +106,13 @@ The AI is replaced by a fake in the tests, so they run without internet.
 ## Build the APK
 
 ```bash
-flutter build apk --release --dart-define=API_URL=https://<your-server>.onrender.com
+flutter build apk --release --dart-define=API_URL=https://<your-server>.onrender.com --dart-define=GOOGLE_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 ```
+
+`GOOGLE_CLIENT_ID` is optional: without it the "Continue with Google" button is hidden.
+Google sign-in needs two OAuth clients in Google Cloud: a Web client (its ID goes here and
+in the server's `GOOGLE_CLIENT_IDS`) and an Android client with package `com.example.my_app`
+and the SHA-1 of the key that signs the APK.
 
 The APK is at `build/app/outputs/flutter-apk/app-release.apk`.
 Without `API_URL` the app uses the emulator address. The server address can also be
@@ -118,20 +123,22 @@ changed in the app (Settings, or the server icon on the login screen).
 1. Push the repo to GitHub.
 2. On render.com: New > Blueprint, choose the repo. Render reads `render.yaml` and creates
    the web service and a PostgreSQL database.
-3. Fill in `GEMINI_API_KEY` and `DJANGO_ADMIN_PASSWORD` when Render asks for them.
+3. Fill in `GEMINI_API_KEY`, `DJANGO_ADMIN_PASSWORD` and `GOOGLE_CLIENT_IDS` (the Web OAuth client ID, for Google sign-in) when Render asks for them.
 
 Every deploy runs the migrations and refreshes the demo account. A free server sleeps
 after 15 minutes without requests and needs about a minute to wake up.
 
 ## API
 
-All endpoints except health, register and login need `Authorization: Token <token>`.
+All endpoints except health, register, login and Google login need `Authorization: Token <token>`.
 
 | Method | URL | What it does |
 |---|---|---|
 | GET | `/api/health/` | Server check |
+| GET | `/` and `/privacy/` | Public homepage and privacy policy (needed for Google sign-in) |
 | POST | `/api/auth/register/` | Create an account, returns a token |
 | POST | `/api/auth/login/` | Log in, returns a token |
+| POST | `/api/auth/google/` | Sign in with a Google ID token (account is created on first login) |
 | POST | `/api/auth/logout/` | Delete the token |
 | GET, POST | `/api/workouts/` | My workouts / save a workout with its exercises |
 | GET, PUT, DELETE | `/api/workouts/<id>/` | One workout: read, change, delete |

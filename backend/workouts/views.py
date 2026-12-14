@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from rest_framework import mixins, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
@@ -8,6 +9,7 @@ from rest_framework.views import APIView
 
 from .ai import AiError, AiNotConfigured, coach_reply, recognize_equipment, recognize_food
 from .coach import CoachChatSerializer, build_coach_context
+from .google_auth import GoogleAuthError, verify_google_token
 from .models import BodyMeasurement, Meal, NutritionProfile, Workout
 from .serializers import (
     BodyMeasurementSerializer,
@@ -17,6 +19,8 @@ from .serializers import (
     RegisterSerializer,
     WorkoutSerializer,
 )
+
+User = get_user_model()
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
@@ -50,6 +54,28 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return _auth_response(serializer.validated_data["user"])
+
+
+class GoogleLoginView(APIView):
+    """Signs in with a Google ID token. A new email gets a new account."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        id_token = request.data.get("idToken")
+        if not id_token or not isinstance(id_token, str):
+            return Response({"detail": "Google token is missing."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            email = verify_google_token(id_token)
+        except GoogleAuthError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user, created = User.objects.get_or_create(username=email, defaults={"email": email})
+        if created:
+            # Google accounts have no Repify password.
+            user.set_unusable_password()
+            user.save()
+        return _auth_response(user, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
 class LogoutView(APIView):
