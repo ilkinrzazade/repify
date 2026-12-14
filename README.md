@@ -33,9 +33,9 @@ Made for the Mobile Application Development course (T120M159) at KTU.
 - Google Health Connect: steps, heart rate and active calories; finished workouts are saved there
 
 **Technical**
-- Token login, every user only sees their own data
+- Email or Google sign-in (token auth), every user only sees their own data
 - Offline first: everything is saved on the phone and synced when the server is reachable
-- 82 Flutter tests and 48 backend tests
+- 103 Flutter tests and 61 backend tests
 
 ## Architecture
 
@@ -159,6 +159,10 @@ All endpoints except health, register, login and Google login need `Authorizatio
 - Iteration 2, backend and framework: done
 - Iteration 3, finished app: smart workout, nutrition, body progress, editing,
   online server and APK
+
+## License
+
+MIT, see `LICENSE`.
 
 ## Author
 
