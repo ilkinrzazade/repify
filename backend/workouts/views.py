@@ -27,7 +27,10 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 def _auth_response(user, status_code=status.HTTP_200_OK):
     token, _ = Token.objects.get_or_create(user=user)
-    return Response({"token": token.key, "email": user.email}, status=status_code)
+    return Response(
+        {"token": token.key, "email": user.email, "name": user.first_name},
+        status=status_code,
+    )
 
 
 @api_view(["GET"])
@@ -66,7 +69,7 @@ class GoogleLoginView(APIView):
         if not id_token or not isinstance(id_token, str):
             return Response({"detail": "Google token is missing."}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            email = verify_google_token(id_token)
+            email, first_name = verify_google_token(id_token)
         except GoogleAuthError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -74,7 +77,9 @@ class GoogleLoginView(APIView):
         if created:
             # Google accounts have no Repify password.
             user.set_unusable_password()
-            user.save()
+        if first_name and not user.first_name:
+            user.first_name = first_name[:150]
+        user.save()
         return _auth_response(user, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 

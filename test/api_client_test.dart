@@ -152,4 +152,11 @@ void main() {
     expect(estimate.kcal, 510);
     expect(estimate.items.single.name, 'Chicken');
   });
+
+  test('greeting name comes from the email', () {
+    expect(nameFromEmail('ali.mammadov99@gmail.com'), 'Ali');
+    expect(nameFromEmail('KAMIL@mail.com'), 'Kamil');
+    expect(nameFromEmail('123@mail.com'), 'there');
+    expect(nameFromEmail(null), 'there');
+  });
 }

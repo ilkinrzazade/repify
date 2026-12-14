@@ -9,6 +9,14 @@ import 'package:my_app/data/nutrition.dart';
 import 'package:my_app/data/workout_store.dart';
 
 /// Error with a message that can be shown to the user.
+/// "ali.mammadov99@gmail.com" -> "Ali".
+String nameFromEmail(String? email) {
+  final local = (email ?? '').split('@').first;
+  final first = local.split(RegExp(r'[._+\-0-9]+')).firstWhere((p) => p.isNotEmpty, orElse: () => '');
+  if (first.isEmpty) return 'there';
+  return first[0].toUpperCase() + first.substring(1).toLowerCase();
+}
+
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -71,12 +79,17 @@ class ApiClient {
   static const String _urlKey = 'server_url';
   static const String _tokenKey = 'auth_token';
   static const String _emailKey = 'auth_email';
+  static const String _nameKey = 'auth_name';
 
   String baseUrl = defaultBaseUrl;
   String? token;
   String? email;
+  String? name; // first name from Google, empty for email accounts
 
   bool get isLoggedIn => token != null;
+
+  /// Name for the Home greeting.
+  String get displayName => (name != null && name!.isNotEmpty) ? name! : nameFromEmail(email);
 
   Future<void> loadSession() async {
     try {
@@ -84,6 +97,7 @@ class ApiClient {
       baseUrl = prefs.getString(_urlKey) ?? defaultBaseUrl;
       token = prefs.getString(_tokenKey);
       email = prefs.getString(_emailKey);
+      name = prefs.getString(_nameKey);
     } catch (_) {
       // Keep the defaults if local storage is not available.
     }
@@ -133,9 +147,11 @@ class ApiClient {
     }
     token = null;
     email = null;
+    name = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_emailKey);
+    await prefs.remove(_nameKey);
   }
 
   Future<void> _saveSession(dynamic data) async {
@@ -144,9 +160,11 @@ class ApiClient {
     }
     token = '${data['token']}';
     email = '${data['email'] ?? ''}';
+    name = '${data['name'] ?? ''}';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token!);
     await prefs.setString(_emailKey, email!);
+    await prefs.setString(_nameKey, name!);
   }
 
   // ---------- Workouts ----------

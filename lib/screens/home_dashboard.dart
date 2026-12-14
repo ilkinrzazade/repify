@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:my_app/data/workout_store.dart';
 import 'package:my_app/logic/coach.dart';
 import 'package:my_app/screens/nutrition_screen.dart';
+import 'package:my_app/services/api_client.dart';
 import 'package:my_app/theme/app_theme.dart';
 import 'package:my_app/widgets/health_cards.dart';
 import 'package:my_app/widgets/workout_card.dart';
@@ -58,9 +59,9 @@ class HomeDashboard extends StatelessWidget {
                         greeting,
                         style: const TextStyle(color: AppColors.muted, fontSize: 14),
                       ),
-                      const Text(
-                        'Ilkin 👋',
-                        style: TextStyle(
+                      Text(
+                        '${ApiClient.instance.displayName} 👋',
+                        style: const TextStyle(
                           color: AppColors.text,
                           fontSize: 24,
                           fontWeight: FontWeight.w800,

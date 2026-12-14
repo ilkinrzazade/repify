@@ -35,7 +35,7 @@ def fetch_token_info(id_token):
 
 
 def check_token_info(info, client_ids):
-    """Returns the verified email from Google's answer."""
+    """Returns (email, first name) from Google's answer."""
     if not client_ids:
         raise GoogleAuthError("Google sign-in is not set up on the server.")
     if info.get("aud") not in client_ids:
@@ -44,7 +44,7 @@ def check_token_info(info, client_ids):
         raise GoogleAuthError("This sign-in did not come from Google.")
     if str(info.get("email_verified")).lower() != "true" or not info.get("email"):
         raise GoogleAuthError("Your Google email is not verified.")
-    return info["email"].strip().lower()
+    return info["email"].strip().lower(), (info.get("given_name") or "").strip()
 
 
 def verify_google_token(id_token):

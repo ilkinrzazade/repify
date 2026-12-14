@@ -33,6 +33,7 @@ class Command(BaseCommand):
             username=DEMO_EMAIL, defaults={"email": DEMO_EMAIL}
         )
         user.set_password(DEMO_PASSWORD)
+        user.first_name = "Ilkin"
         user.save()
         Workout.objects.filter(user=user).delete()
 

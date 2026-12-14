@@ -89,7 +89,9 @@ class GoogleTokenCheckTests(SimpleTestCase):
     ids = {"web-client.apps.googleusercontent.com"}
 
     def test_good_token_gives_lowercase_email(self):
-        self.assertEqual(check_token_info(GOOGLE_INFO, self.ids), "ali@gmail.com")
+        self.assertEqual(check_token_info(GOOGLE_INFO, self.ids), ("ali@gmail.com", ""))
+        named = {**GOOGLE_INFO, "given_name": "Ali"}
+        self.assertEqual(check_token_info(named, self.ids), ("ali@gmail.com", "Ali"))
 
     def test_token_for_another_app_is_refused(self):
         with self.assertRaises(GoogleAuthError):
@@ -107,15 +109,16 @@ class GoogleTokenCheckTests(SimpleTestCase):
 class GoogleLoginTests(APITestCase):
     url = "/api/auth/google/"
 
-    @patch("workouts.views.verify_google_token", return_value="ali@gmail.com")
+    @patch("workouts.views.verify_google_token", return_value=("ali@gmail.com", "Ali"))
     def test_first_google_login_creates_account(self, _):
         response = self.client.post(self.url, {"idToken": "abc"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["email"], "ali@gmail.com")
+        self.assertEqual(response.data["name"], "Ali")
         user = User.objects.get(username="ali@gmail.com")
         self.assertFalse(user.has_usable_password())
 
-    @patch("workouts.views.verify_google_token", return_value="tester@repify.app")
+    @patch("workouts.views.verify_google_token", return_value=("tester@repify.app", ""))
     def test_existing_email_logs_into_same_account(self, _):
         user = User.objects.create_user("tester@repify.app", "tester@repify.app", "secret123")
         response = self.client.post(self.url, {"idToken": "abc"}, format="json")
